@@ -1,0 +1,3 @@
+[submodule "aoarashi"]
+	path = aoarashi
+	url = https://github.com/tanikaze-project/aoarashi

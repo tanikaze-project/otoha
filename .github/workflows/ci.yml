@@ -1,0 +1,40 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-26.04
+    steps:
+    - name: stop update man-page
+      run: |
+        echo "set man-db/auto-update false" | sudo debconf-communicate
+        sudo dpkg-reconfigure man-db
+    - parallel:
+      - uses: actions/checkout@v7
+      - uses: wx257osn2/cxx_environment@v3
+        with:
+          version: v20261108
+    - name: clang-format
+      shell: bash
+      run: git ls-files '*.h' '*.hpp' '*.c' '*.cpp' | xargs cxx-env-run clang-format-23 --dry-run -Werror
+  tidy:
+    runs-on: windows-2025
+    steps:
+    - uses: actions/checkout@v7
+    - name: install clang-tidy
+      shell: bash
+      run: |
+        python -m venv "$RUNNER_TEMP/tidy"
+        "$RUNNER_TEMP/tidy/Scripts/pip" install clang-tidy==23.1.6
+    - name: clang-tidy
+      shell: cmd
+      run: |
+        set "PATH=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer;%PATH%"
+        for /f "delims=" %%i in ('vswhere -latest -find VC\Auxiliary\Build\vcvars64.bat') do call "%%i" || exit /b 1
+        "%RUNNER_TEMP%\tidy\Scripts\clang-tidy" --quiet src/otoha.cpp -- --driver-mode=cl /std:c++20 /EHsc /Iinclude
